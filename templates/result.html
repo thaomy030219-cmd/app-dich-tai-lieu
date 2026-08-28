@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="panel">
+  {% if ok %}
+    <div class="ok-box">✅ Dịch xong.</div>
+    <h1>Kết quả</h1>
+    <table>
+      <tr><th>Tổng số trang/segment</th><td>{{ stats }}</td></tr>
+    </table>
+    <a class="btn" href="/download/{{ download_name }}">⬇ Tải file đã dịch</a>
+    <a class="btn secondary" href="/">Dịch file khác</a>
+
+    {% if log_lines %}
+    <div class="log">Đã dịch {{ log_total }} đoạn — {{ log_lines|length }} dòng cuối:
+{% for line in log_lines %}
+{{ line }}
+{% endfor %}</div>
+    {% endif %}
+  {% else %}
+    <div class="err-box">❌ {{ error }}</div>
+    <a class="btn secondary" href="/">Quay lại</a>
+    {% if trace %}<div class="log">{{ trace }}</div>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

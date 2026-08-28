@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="panel">
+  <h1>Kho từ điển thuật ngữ ({{ count }})</h1>
+  <p class="sub">Thêm thuật ngữ mới - trạng thái mặc định "Nháp - cần duyệt", cần xác nhận trước khi dùng chính thức.</p>
+
+  <form action="/glossary/add" method="post" style="display:grid; grid-template-columns:1fr 1fr; gap:0 16px;">
+    <div>
+      <label>Miền chuyên ngành</label>
+      <input type="text" name="domain" placeholder="Cơ khí / Xây dựng / Chung..." required>
+    </div>
+    <div>
+      <label>Ngôn ngữ nguồn</label>
+      <select name="lang">
+        <option value="zh">zh</option><option value="en">en</option>
+        <option value="ja">ja</option><option value="ko">ko</option>
+      </select>
+    </div>
+    <div>
+      <label>Thuật ngữ gốc</label>
+      <input type="text" name="source" required>
+    </div>
+    <div>
+      <label>Bản dịch tiếng Việt</label>
+      <input type="text" name="target" required>
+    </div>
+    <div>
+      <label>Loại</label>
+      <input type="text" name="kind" placeholder="Danh từ / Động từ...">
+    </div>
+    <div>
+      <label>Ghi chú</label>
+      <input type="text" name="note">
+    </div>
+    <div style="grid-column: span 2;">
+      <button type="submit">+ Thêm thuật ngữ</button>
+    </div>
+  </form>
+
+  <table style="margin-top:28px;">
+    <tr><th>Miền</th><th>Gốc</th><th>Tiếng Việt</th><th>Trạng thái</th></tr>
+    {% for t in terms %}
+    <tr>
+      <td>{{ t.domain }}</td>
+      <td>{{ t.source }}</td>
+      <td>{{ t.target }}</td>
+      <td><span class="badge {{ 'ok' if 'Đã duyệt' in t.status else '' }}">{{ t.status }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

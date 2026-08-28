@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="panel">
+  <h1>Dịch tài liệu kỹ thuật sang tiếng Việt</h1>
+  <p class="sub">Nhận Word (.docx), Excel (.xlsx), PDF. Dịch có kèm kho từ điển thuật ngữ chuyên ngành, giữ nguyên định dạng gốc.</p>
+
+  {% if not api_key_set %}
+  <div class="warn-box">
+    ⚠️ Đang dùng provider <b>{{ provider }}</b> nhưng chưa thiết lập biến môi trường
+    <code>{{ key_var }}</code> — dịch sẽ báo lỗi cho tới khi bạn set key. Xem README.md.
+  </div>
+  {% else %}
+  <div class="sub" style="margin-bottom:16px;">Đang dùng provider: <b>{{ provider }}</b> (đổi qua biến môi trường <code>TRANSLATE_PROVIDER</code>)</div>
+  {% endif %}
+
+  <form action="/translate" method="post" enctype="multipart/form-data">
+    <label>Chọn file (.docx / .xlsx / .pdf)</label>
+    <input type="file" name="file" accept=".docx,.xlsx,.pdf" required>
+
+    <label>Ngôn ngữ nguồn</label>
+    <select name="source_lang">
+      <option value="zh" selected>Tiếng Trung (zh)</option>
+      <option value="en">Tiếng Anh (en)</option>
+      <option value="ja">Tiếng Nhật (ja)</option>
+      <option value="ko">Tiếng Hàn (ko)</option>
+    </select>
+
+    <button type="submit">Dịch ngay</button>
+  </form>
+</div>
+{% endblock %}
