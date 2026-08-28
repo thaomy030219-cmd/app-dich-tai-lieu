@@ -21,7 +21,7 @@ from google.genai import types
 from google.genai import errors as genai_errors
 
 MODEL = os.environ.get("TRANSLATE_MODEL", "gemini-flash-latest")
-MAX_RETRIES = 4
+MAX_RETRIES = 6
 
 _client: genai.Client | None = None
 
@@ -51,8 +51,10 @@ def _call_with_retry(**kwargs):
             wait = 5 * (2 ** attempt) if getattr(e, "code", None) == 429 else (2 ** attempt)
             time.sleep(wait)
         except genai_errors.ServerError as e:
+            # 503 "high demand" - lỗi phía Google, thường tạm thời nhưng có
+            # thể kéo dài hơn 429 - chờ lâu hơn hẳn trước khi thử lại
             last_err = e
-            time.sleep(2 ** attempt)
+            time.sleep(min(10 * (attempt + 1), 60))
     raise last_err
 
 
