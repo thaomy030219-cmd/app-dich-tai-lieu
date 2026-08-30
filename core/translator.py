@@ -42,5 +42,15 @@ def translate_image_region(image_bytes: bytes, media_type: str = "image/png",
     )
 
 
+def detect_text_regions(image_bytes: bytes, media_type: str = "image/png", glossary_block: str = ""):
+    """Trả về list vùng chữ [{box_2d, text_zh, text_vi}, ...] nếu provider hỗ
+    trợ (hiện chỉ Gemini), hoặc None nếu không hỗ trợ - pipeline_pdf.py sẽ tự
+    chuyển sang phương án dự phòng khi nhận None."""
+    fn = getattr(_provider, "detect_text_regions", None)
+    if fn is None:
+        return None
+    return fn(image_bytes, media_type=media_type, glossary_block=glossary_block)
+
+
 def current_provider() -> str:
     return PROVIDER

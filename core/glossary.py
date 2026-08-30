@@ -127,3 +127,17 @@ class Glossary:
 
     def all_terms_sorted(self) -> list[Term]:
         return sorted(self.terms, key=lambda t: (t.domain, t.source))
+
+    def full_prompt_block(self, lang: str = "zh", max_terms: int = 150) -> str:
+        """Trả về TOÀN BỘ thuật ngữ (không lọc theo văn bản cụ thể) dạng khối
+        text để đưa vào prompt - dùng khi dịch cả trang trong 1 lần gọi (dò
+        vùng chữ + dịch gộp), lúc đó chưa biết trước nội dung để lọc khớp như
+        build_prompt_context(). Giới hạn max_terms để prompt không quá dài."""
+        terms = [t for t in self.terms if t.lang == lang.strip().lower()][:max_terms]
+        if not terms:
+            return ""
+        lines = ["Danh sách thuật ngữ chuẩn của ngành - dùng ĐÚNG khi gặp từ/cụm tương ứng:"]
+        for t in terms:
+            flag = "" if t.status == "Đã duyệt" else " [nháp]"
+            lines.append(f"- {t.source} → {t.target}{flag}")
+        return "\n".join(lines)

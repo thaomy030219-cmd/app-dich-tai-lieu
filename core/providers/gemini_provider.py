@@ -16,9 +16,11 @@ Provider gọi Google Gemini API. Có gói MIỄN PHÍ cho model Flash/Flash-Lit
 from __future__ import annotations
 import os
 import time
+import json
 from google import genai
 from google.genai import types
 from google.genai import errors as genai_errors
+from pydantic import BaseModel
 
 MODEL = os.environ.get("TRANSLATE_MODEL", "gemini-flash-latest")
 MAX_RETRIES = 6
@@ -84,3 +86,53 @@ def translate_image_region(image_bytes: bytes, media_type: str = "image/png",
     image_part = types.Part.from_bytes(data=image_bytes, mime_type=media_type)
     resp = _call_with_retry(model=MODEL, contents=[prompt, image_part])
     return (resp.text or "").strip()
+
+
+class TextRegion(BaseModel):
+    box_2d: list[int]     # [y0, x0, y1, x1] chuẩn hoá 0-1000 theo kích thước ảnh
+    text_zh: str          # nguyên văn đọc được (chữ Hán/nước ngoài)
+    text_vi: str          # bản dịch tiếng Việt
+
+
+def detect_text_regions(image_bytes: bytes, media_type: str = "image/png",
+                         glossary_block: str = ""):
+    """Dò TOÀN BỘ vùng chứa chữ trên ảnh (bản vẽ/tài liệu scan) và dịch luôn
+    trong CÙNG 1 lần gọi - trả về toạ độ khung bao (box_2d, chuẩn hoá 0-1000
+    theo trục [y0,x0,y1,x1]) để vẽ đè bản dịch đúng vị trí, không cần tự xác
+    định toạ độ bằng tay như cách làm thủ công trước đây.
+
+    Đây là khả năng ĐẶC THÙ của Gemini (grounded bounding box) - Anthropic
+    hiện chưa hỗ trợ tin cậy nên không có hàm tương ứng bên anthropic_provider.
+    Trả về [] nếu model không trả được định dạng hợp lệ (để pipeline tự
+    chuyển sang phương án dự phòng)."""
+    prompt = (
+        "Đây là một trang bản vẽ/tài liệu kỹ thuật dạng ảnh scan, có chữ xen giữa "
+        "hình vẽ, bảng biểu, khung tên. Hãy DÒ TOÀN BỘ vùng có chữ trên trang - mỗi "
+        "vùng là MỘT DÒNG hoặc MỘT CỤM NGẮN LIỀN MẠCH về vị trí (không gộp nhiều "
+        "dòng cách xa nhau thành 1 vùng, không bỏ sót chữ nhỏ hoặc nằm sát nét vẽ, "
+        "kể cả chữ trong khung tên/tiêu đề/nhãn kích thước). Với mỗi vùng, trả về "
+        "toạ độ khung bao, nguyên văn đọc được, và bản dịch tiếng Việt - giữ nguyên "
+        "chính xác mọi số liệu/đơn vị/mã hiệu khi dịch, KHÔNG dùng markdown trong "
+        "bản dịch.\n\n"
+        f"{glossary_block}"
+    )
+    image_part = types.Part.from_bytes(data=image_bytes, mime_type=media_type)
+    try:
+        resp = _call_with_retry(
+            model=MODEL,
+            contents=[prompt, image_part],
+            config={
+                "response_mime_type": "application/json",
+                "response_schema": list[TextRegion],
+            },
+        )
+    except Exception:
+        return []
+
+    parsed = getattr(resp, "parsed", None)
+    if parsed:
+        return [p.model_dump() if hasattr(p, "model_dump") else p for p in parsed]
+    try:
+        return json.loads(resp.text)
+    except Exception:
+        return []

@@ -81,3 +81,12 @@ def translate_image_region(image_bytes: bytes, media_type: str = "image/png",
         }],
     )
     return "".join(b.text for b in resp.content if b.type == "text").strip()
+
+
+def detect_text_regions(image_bytes: bytes, media_type: str = "image/png",
+                         glossary_block: str = ""):
+    """Claude hiện chưa hỗ trợ tin cậy việc trả toạ độ khung bao (bounding box)
+    theo pixel cho vùng chữ trong ảnh - trả về None để pipeline_pdf.py tự biết
+    chuyển sang phương án dự phòng (trang tham chiếu, không overlay đúng vị
+    trí). Đây là khác biệt thật giữa 2 provider, không phải lỗi thiếu sót."""
+    return None
